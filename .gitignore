@@ -1,0 +1,9 @@
+# Private family data: never commit (the repo is public). Real data lives in Supabase.
+private/
+design/
+.env
+.env.*
+node_modules/
+__pycache__/
+.vercel/
+PLAN.md

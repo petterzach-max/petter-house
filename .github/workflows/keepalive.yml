@@ -1,0 +1,44 @@
+# Runs in GitHub's cloud. Keeps the free database awake (it pauses after a week of no use), saves an
+# ENCRYPTED backup of the text data for 90 days, and keeps its own schedule from being switched off.
+name: keepalive-and-backup
+on:
+  schedule:
+    - cron: "41 14 * * 2,5"   # Tuesdays and Fridays, about 8:41 am Central
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the database and export
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_SECRET_KEY" && test -n "$BACKUP_PASSPHRASE"
+          mkdir -p backup; from=0; last=""
+          # 1,000 rows at a time, in id order, until a short page
+          while :; do
+            filter=""; if [ -n "$last" ]; then filter="&id=gt.$last"; fi
+            curl -sSf "$SUPABASE_URL/rest/v1/items?select=*&order=id&limit=1000$filter" -H "apikey: $SUPABASE_SECRET_KEY" -o "backup/items-$from.json"
+            n=$(jq length "backup/items-$from.json"); last=$(jq -r '.[-1].id // empty' "backup/items-$from.json"); from=$((from+1))
+            if [ "$n" -lt 1000 ]; then break; fi
+          done
+          curl -sSf -X POST "$SUPABASE_URL/rest/v1/worker_runs" -H "apikey: $SUPABASE_SECRET_KEY" -H "Content-Type: application/json" -d '{"message":"keepalive"}' -o /dev/null
+          tar czf backup.tgz backup
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in backup.tgz -out house-backup.tgz.enc -pass env:BACKUP_PASSPHRASE
+          rm -rf backup backup.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: house-backup-${{ github.run_number }}
+          path: house-backup.tgz.enc
+          retention-days: 90
+      - name: Keep this schedule from being auto-disabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
