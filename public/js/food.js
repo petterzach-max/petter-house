@@ -142,15 +142,15 @@ export function combine(recipes, fixes = {}) {
     .sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name));
 }
 
-/** The one My H-E-B list this app uses. It has to match the name in the H-E-B app exactly. */
+/** The one My H-E-B list this app uses, named in the steps. */
 export const HEB_LIST = 'Petter House';
-/** Lines to paste into Siri. Commas and "and" separate items for Siri, so names can't contain them. */
+/** Lines to paste into Siri. Leave the list name out: "to Petter House list in My H-E-B" failed on the real iPhone, this wording worked. Commas and "and" separate items for Siri, so names can't contain them. */
 export function siriLines(names, size = 12) {
   const clean = [...new Set(names.map((n) => n.toLowerCase().replace(/ and /g, ' & ').replace(/[,.;:"“”()[\]/\\*]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
   const out = [];
   for (let i = 0; i < clean.length; i += size) {
     const g = clean.slice(i, i + size);
-    out.push({ count: g.length, text: `Add ${g.length > 1 ? `${g.slice(0, -1).join(', ')} and ${g[g.length - 1]}` : g[0]} to ${HEB_LIST} list in My H-E-B` });
+    out.push({ count: g.length, text: `Add ${g.length > 1 ? `${g.slice(0, -1).join(', ')} and ${g[g.length - 1]}` : g[0]} in My H-E-B` });
   }
   return out;
 }

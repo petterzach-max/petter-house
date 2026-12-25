@@ -60,8 +60,8 @@ eq('salt is pantry', rows.find((r) => r.key === 'salt').pantry, true); eq('aisle
 eq('fix renames and merges', F.combine([{ title: 'A', ingredients: ['1 jar rao sauce', '1 jar marinara sauce'] }], { 'rao sauce': { name: 'marinara sauce' } }).map((r) => r.amount), ['2 jars']);
 eq('fix skips', F.combine([{ title: 'A', ingredients: ['1 onion'] }], { onion: { skip: true } }).length, 0);
 const s = F.siriLines(['Milk', 'Half and half', 'Eggs, large', 'milk']);
-eq('siri line', s, [{ count: 3, text: 'Add milk, half & half and eggs large to Petter House list in My H-E-B' }]);
-eq('siri one item', F.siriLines(['Milk'])[0].text, 'Add milk to Petter House list in My H-E-B');
+eq('siri line', s, [{ count: 3, text: 'Add milk, half & half and eggs large in My H-E-B' }]);
+eq('siri one item', F.siriLines(['Milk'])[0].text, 'Add milk in My H-E-B');
 eq('siri splits long lists', F.siriLines(Array.from({ length: 25 }, (_, i) => `item ${i}`)).map((x) => x.count), [12, 12, 1]);
 const nm = (l) => F.parseLine(l).name;
 eq('half and half', [nm('1 pint half and half'), nm('1/2 cup half & half'), F.aisleOf(F.parseLine('1 pint half and half').key)], ['half & half', 'half & half', 'Dairy & eggs']);
