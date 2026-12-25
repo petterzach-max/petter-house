@@ -173,3 +173,10 @@ export function pick(recipes, opts = {}) {
   for (const r of recipes) { if (skip.has(r.id)) continue; const s = score(r, opts); if (s > top) { top = s; best = r; } }
   return best;
 }
+
+/** A starting name from a recipe link: ".../recipe/16354/easy-meatloaf/" gives "Easy Meatloaf". */
+export function titleFromUrl(url) {
+  let parts = []; try { parts = decodeURIComponent(new URL(url).pathname).split('/'); } catch { return ''; }
+  const slug = parts.filter((p) => /[a-z]{3}/i.test(p) && !/^(recipes?|food|cooking)$/i.test(p)).pop() || '';
+  return slug.replace(/\.\w+$/, '').replace(/[-_](recipe)?[-_]?\d{4,}$/i, '').replace(/[-_]recipe$/i, '').replace(/[-_]+/g, ' ').trim().replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase()).slice(0, 80);
+}

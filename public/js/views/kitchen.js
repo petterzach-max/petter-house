@@ -116,8 +116,8 @@ export function openRecipe(id) {
   } });
 }
 const lines = (t) => t.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 80);
-function editRecipe(r = {}, title = r.id ? 'Edit recipe' : 'Add a recipe') {
-  form({ title, value: { ...r, ingredients: (r.ingredients || []).join('\n') }, fields: [
+function editRecipe(r = {}, title = r.id ? 'Edit recipe' : 'Add a recipe', why = '') {
+  form({ title, intro: why ? `<p class="sub">${esc(why)}</p>` : '', value: { ...r, ingredients: (r.ingredients || []).join('\n') }, fields: [
     { k: 'title', label: 'Name', required: true, need: 'a name', max: 120 },
     { k: 'ingredients', label: 'Ingredients, one per line', type: 'area', rows: 8, required: true, need: 'the ingredients', ph: '1 lb ground beef\n1 onion\n2 cans black beans' },
     { k: 'mins', label: 'Minutes to make', type: 'number' }, { k: 'serves', label: 'Serves', type: 'number' },
@@ -136,7 +136,15 @@ function addFromLink() {
     save: async (v) => {
       const same = recipes().find((r) => r.url && r.url.replace(/[?#].*/, '') === v.url.replace(/[?#].*/, ''));
       if (same) throw new Error(`You already have this one: ${same.title}.`);
-      const r = await store.importRecipe(v.url); setTimeout(() => editRecipe(r, 'Look it over'), 0);
+      let r; const ok = safeUrl(v.url);
+      try { r = await store.importRecipe(v.url); } catch (e) {
+        // Some big sites refuse apps like this one. Keep the link and let them paste the ingredients.
+        if (!ok || !/blocks recipe importing/.test(e.message)) throw e;
+        const site = new URL(ok).hostname.replace(/^www\./, '');
+        setTimeout(() => editRecipe({ url: ok, site, title: F.titleFromUrl(ok) }, 'Paste the ingredients', `${site} doesn’t let apps read its recipes. Copy the ingredients from the page and paste them below. The link is saved for the directions.`), 0);
+        return;
+      }
+      setTimeout(() => editRecipe(r, 'Look it over'), 0);
     } });
 }
 

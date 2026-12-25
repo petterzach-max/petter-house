@@ -79,6 +79,8 @@ eq('yearly today counts', U.nextDate({ date: '2020-12-24', yearly: true }, '2026
 eq('past one-off is gone', U.nextDate({ date: '2026-12-01' }, '2026-12-24'), null); eq('esc', U.esc('<a b="c">\''), '&lt;a b=&quot;c&quot;&gt;&#39;');
 eq('safeUrl blocks scripts', [U.safeUrl('javascript:alert(1)'), U.safeUrl('https://a.com/x')], ['', 'https://a.com/x']);
 
+eq('name from a link', ['https://www.allrecipes.com/recipe/16354/easy-meatloaf/', 'https://www.foodnetwork.com/recipes/ree-drummond/perfect-pot-roast-recipe-2118771', 'https://natashaskitchen.com/beef-stew-recipe/', 'https://x.com/', 'junk'].map(F.titleFromUrl), ['Easy Meatloaf', 'Perfect Pot Roast', 'Beef Stew', '', '']);
+
 out.insertAdjacentHTML('afterbegin', `<b id="sum">${pass} passed, ${fail} failed</b>\n\n`);
 const seed = await fetch('../../private/seed.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
 const recs = seed.filter((x) => x.kind === 'recipe').map((x) => ({ id: x.id, ...x.data }));
