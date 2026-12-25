@@ -4,7 +4,7 @@ import * as F from '../food.js';
 import { esc, safeUrl, icon, today, addDays, fmt, dayName, daysTo, people, nameOf, meId, toast, removeItem, openSheet, closeSheets, form, copyText, seg, empty, head, tick } from '../ui.js';
 
 let tab = 'week', query = '', filter = 'all', showPantry = false;
-const TYPES = ['Mexican', 'Pasta', 'Asian', 'Beef', 'Chicken', 'Fish', 'Breakfast', 'Other'];
+const TYPES = ['Mexican', 'Pasta', 'Asian', 'Beef', 'Chicken', 'Fish', 'Soup', 'Mediterranean', 'Breakfast', 'Other'];
 
 // ---------- plan ----------
 const planId = (date) => store.fixedId(`plan:${date}`);

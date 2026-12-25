@@ -9,11 +9,11 @@ const UNITS = {
   stalk: 'stalk', stalks: 'stalk', rib: 'stalk', ribs: 'stalk', sprig: 'sprig', sprigs: 'sprig', slice: 'slice', slices: 'slice', stick: 'stick', sticks: 'stick', pinch: 'pinch', dash: 'pinch', handful: 'handful', batch: 'batch',
 };
 const CONTAINERS = 'cans?|jars?|packages?|pkgs?|packets?|bags?|boxes|box|cartons?|containers?|tubs?|bottles?';
-const DROP = new Set(('chopped diced minced sliced shredded grated fresh freshly peeled drained rinsed softened melted boneless skinless bone-in skin-on uncooked cooked thinly thickly finely '
+const DROP = new Set(('chopped diced minced sliced shredded grated fresh pitted freshly squeezed freshly-squeezed peeled drained rinsed softened melted boneless skinless bone-in skin-on uncooked cooked thinly thickly finely '
   + 'roughly coarsely very a an the plus more extra for to into taste serving serve garnish divided optional about approximately and packed lean low sodium low-sodium reduced reduced-sodium lightly beaten '
   + 'cubed torn halved quartered trimmed ripe organic unsalted salted good quality large medium small size extra-large heaping scant level warm cold hot uncut condensed room temperature toasted crumbled crushed mashed homemade '
   + 'store-bought bulk prepared pre-cooked precooked leftover each big inch x').split(' '));
-const ADJ = new Set('dry dried fresh white red yellow green black brown flour corn plain vietnamese thai italian mexican beef chicken vegetable turkey mild hot sweet light dark whole heavy'.split(' '));
+const ADJ = new Set('dry dried fresh white red yellow green black brown flour corn plain vietnamese thai italian mexican beef chicken vegetable turkey mild hot sweet light dark whole heavy frozen smoked'.split(' '));
 const PLURAL = [
   [/\btomatoes\b/g, 'tomato'], [/\bpotatoes\b/g, 'potato'], [/\bleaves\b/g, 'leaf'],
   [/\b(onion|carrot|egg|breast|thigh|drumstick|bean|tortilla|pepper|mushroom|lime|lemon|avocado|noodle|bun|roll|chile|chili|apple|banana|cube|sausage|liver|fillet|shell|crumb|breadcrumb|pea|olive|scallion|shallot|pickle|clove)s\b/g, '$1'],
@@ -25,22 +25,22 @@ const SAME = [
   [/^(scallion|spring onion)$/, 'green onion'], [/^(heavy whipping|heavy|whipping|double|thickened) cream$/, 'heavy cream'], [/^whole milk$/, 'milk'], [/^parmesan$/, 'parmesan cheese'],
   [/^(dried |dry |unseasoned |plain )?bread ?crumb$/, 'breadcrumb'], [/^(chicken|beef) stock$/, '$1 broth'], [/^(part-skim |whole-milk )?mozzarella( cheese)?$/, 'mozzarella cheese'],
   [/^(dried )?bay leaf$/, 'bay leaf'], [/^cumin$/, 'ground cumin'], [/^(cilantro|parsley|basil|sage|thyme) leaf$/, '$1'],
-  [/^whole green onion$/, 'green onion'], [/^(sharp )?cheddar$/, 'cheddar cheese'], [/^salt pepper$/, 'salt'], [/^canned tomato sauce$/, 'tomato sauce'], [/^panko( bread ?crumb)?$/, 'panko breadcrumb'], [/^tomato with .*chil\S*$/, 'tomato with green chile'],
+  [/^whole green onion$/, 'green onion'], [/^celery (ribs?|stalks?|hearts?)$/, 'celery'], [/^(lime|lemon|tomato|onion) wedges?$/, '$1'], [/^(rosemary|thyme|sage|dill|mint) sprigs?$/, '$1'], [/^garlic (bulb|head)s?$/, 'garlic'], [/^feta$/, 'feta cheese'], [/^monterey jack$/, 'monterey jack cheese'], [/^jalape[nñ]o$/, 'jalapeño pepper'], [/^jalapeno pepper$/, 'jalapeño pepper'], [/^(fine grain sea|fine-grain sea) salt$/, 'salt'], [/^parmes\S* reg+i\S*$/, 'parmesan cheese'], [/^(sharp )?cheddar$/, 'cheddar cheese'], [/^salt pepper$/, 'salt'], [/^canned tomato sauce$/, 'tomato sauce'], [/^panko( bread ?crumb)?$/, 'panko breadcrumb'], [/^tomato with .*chil\S*$/, 'tomato with green chile'],
 ];
 const SHOW = { breadcrumb: 'breadcrumbs', 'panko breadcrumb': 'panko breadcrumbs', 'bay leaf': 'bay leaves', 'tomato with green chile': 'canned tomatoes with green chiles' };
 const PANTRY = [
-  /^salt$/, /^black pepper$/, /\b(olive|vegetable|canola|avocado|sesame|cooking) oil\b/, /^oil$/, /cooking spray/, /^((light |dark )?brown |powdered )?sugar$/, /^flour$/, /corn ?starch/, /baking (soda|powder)/,
-  /vinegar/, /\bpowder$/, /^(dried|ground) (?!beef|pork|turkey|chicken|lamb|bread|egg)/, /paprika/, /oregano/, /cinnamon/, /nutmeg/, /cayenne/, /bay leaf/, /red pepper flake/,
+  /^salt$/, /^black pepper$/, /\b(olive|vegetable|canola|avocado|coconut|sesame|cooking) oil\b(?! mayo)/, /^tamari/, /^oil$/, /cooking spray/, /^((light |dark )?brown |powdered )?sugar$/, /^flour$/, /corn ?starch/, /baking (soda|powder)/,
+  /vinegar/, /\bpowder$/, /^(dried|ground) (?!beef|pork|turkey|chicken|lamb|bread|egg|lentil|\S* ?(?:bean|chile|chili)$)/, /paprika/, /oregano/, /cinnamon/, /nutmeg/, /cayenne/, /bay leaf/, /red pepper flake/,
   /^(italian|cajun|poultry) seasoning/, /vanilla/, /^honey$/, /^soy sauce$/, /worcestershire/, /^ketchup$/, /^((yellow|dijon) )?mustard$/, /fennel seed/, /sesame seed/,
 ];
 export const AISLES = ['Produce', 'Meat & seafood', 'Dairy & eggs', 'Bread & tortillas', 'Frozen', 'Pantry', 'Everything else'];
 const AISLE_RULES = [
   ['Frozen', /frozen/],
   ['Bread & tortillas', /^(?!.*(crumb|chip)).*(tortilla|\bbread\b|\bbun\b|\broll\b|bagel|pita\b|biscuit|baguette|muffin)/],
-  ['Pantry', /tomato with|broth|stock\b|bouillon|soup|sauce|paste|canned|noodle|pasta|spaghetti|penne|macaroni|rice\b|(black|kidney|pinto|white|cannellini|garbanzo|refried|baked|chili) bean|lentil|seasoning|powder|salsa|breadcrumb|cracker|oil\b|vinegar|sugar|flour|starch|honey|ketchup|mustard|mayo|peanut|chip|oat|quinoa|wine|gelatin|spray|dried|ground (cumin|cinnamon|nutmeg|ginger)|paprika|cayenne|salt|black pepper|flake|seed|olive\b|vanilla|bay leaf|green (chile|chili)|syrup|relish|pickle|sherry|hoisin|sriracha|rotel/],
-  ['Dairy & eggs', /milk|cheese|butter|cream|yogurt|\begg\b|half (and|&) half|parmesan|mozzarella|cheddar|ricotta|feta/],
+  ['Pantry', /coconut milk|orzo|tamari|nutritional yeast|tomato with|broth|stock\b|bouillon|soup|sauce|paste|canned|noodle|pasta|spaghetti|penne|macaroni|rice\b|(black|kidney|pinto|white|cannellini|garbanzo|refried|baked|chili) bean|lentil|seasoning|powder|salsa|breadcrumb|cracker|oil\b|vinegar|sugar|flour|starch|honey|ketchup|mustard|mayo|peanut|chip|oat|quinoa|wine|gelatin|spray|dried|ground (cumin|cinnamon|nutmeg|ginger)|paprika|cayenne|salt|black pepper|flake|seed|olive\b|vanilla|bay leaf|green (chile|chili)|syrup|relish|pickle|sherry|hoisin|sriracha|rotel/],
+  ['Dairy & eggs', /milk|cheese|butter|cream|yogurt|\begg\b|half (and|&) half|parmesan|mozzarella|cheddar|ricotta|feta|queso|monterey/],
   ['Meat & seafood', /beef|chicken|pork|turkey|sausage|bacon|ham\b|steak|sirloin|salmon|shrimp|fish|tilapia|cod\b|lamb|meatball|pancetta|brisket|roast|tuna|liver|prosciutto|chorizo|pepperoni/],
-  ['Produce', /onion|garlic|tomato|potato|carrot|celery|pepper|lettuce|spinach|kale|cilantro|parsley|basil|thyme|rosemary|sage|mint|dill|lime|lemon|avocado|mushroom|broccoli|cauliflower|zucchini|squash|corn|cabbage|cucumber|apple|banana|berr|ginger|jalape|shallot|green bean|asparagus|\bpea\b|fruit|orange|grape|salad|guacamole|chive|slaw/],
+  ['Produce', /onion|garlic|tomato|potato|carrot|celery|pepper|lettuce|spinach|kale|cilantro|parsley|basil|thyme|rosemary|sage|mint|dill|lime|lemon|avocado|mushroom|broccoli|cauliflower|zucchini|squash|corn|cabbage|cucumber|apple|banana|berr|ginger|jalape|shallot|green bean|asparagus|\bpea\b|fruit|orange|grape|salad|guacamole|chive|slaw|arugula|leek|parsnip|tarragon|pico de gallo/],
 ];
 
 const FRAC = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8', '⅙': '1/6', '⅚': '5/6', '⅕': '1/5' };
@@ -55,7 +55,7 @@ export function parseLine(line) {
   let s = orig.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#0?39;|&rsquo;|’/g, "'");
   s = s.replace(/[½⅓⅔¼¾⅛⅜⅝⅞⅙⅚⅕]/g, (c) => ` ${FRAC[c]}`).replace(/⁄/g, '/').replace(/[–—]/g, '-').toLowerCase();
   for (let i = 0; i < 5 && /\([^()]*\)/.test(s); i++) s = s.replace(/\([^()]*\)/g, ' ');
-  s = s.replace(/[()]/g, ' , ').replace(/\$[\d.]+\*?/g, ' ').replace(/[*•▢]/g, ' ').replace(/\bextra virgin\b/g, 'extra-virgin').replace(/\ball purpose\b/g, 'all-purpose').replace(/\bhalf (?:and|&|n|'n'?) half\b/g, 'half-&-half').replace(/\b(?:juice|zest)(?: and (?:juice|zest))? (?:of|from) /g, '').replace(/\bof (?:your )?choice\b/g, ' ').replace(/\bworcestershire sauce\b/g, 'worcestershire').replace(/\bhot sauce\b/g, 'hot-sauce').replace(/\bw\/ ?(?=[a-z])/g, 'with ').replace(/^[^:]*toppings?:/, '').replace(/ \+ .*/, '').replace(/\s+/g, ' ').trim().replace(/^[-,. ]+/, '');
+  s = s.replace(/[()]/g, ' , ').replace(/\$[\d.]+\*?/g, ' ').replace(/[*•▢]/g, ' ').replace(/(\d)- (?=to \d)/g, '$1 ').replace(/(\d)-(?=(?:lb|lbs|pound|pounds)\b)/g, '$1 ').replace(/\bextra virgin\b/g, 'extra-virgin').replace(/\ball purpose\b/g, 'all-purpose').replace(/\bhalf (?:and|&|n|'n'?) half\b/g, 'half-&-half').replace(/\b(?:juice|zest)(?: and (?:juice|zest))? (?:of|from) /g, '').replace(/\bof (?:your )?choice\b/g, ' ').replace(/\bworcestershire sauce\b/g, 'worcestershire').replace(/\bhot sauce\b/g, 'hot-sauce').replace(/\bw\/ ?(?=[a-z])/g, 'with ').replace(/^[^:]*toppings?:/, '').replace(/ \+ .*/, '').replace(/\s+/g, ' ').trim().replace(/^[-,. ]+/, '');
   s = s.replace(/^(?:heaping|scant|generous|about|approximately|approx\.?) (?=\d)/, '');
   // "800g / 28 oz" keeps the ounces, "1 lb / 500g" keeps the pounds
   s = s.replace(/^\d+(?:\.\d+)?(?:\s*(?:-|to)\s*\d+(?:\.\d+)?)?\s*(?:g|kg|ml|l)\s*\/\s*/, '').replace(/^([\d/. ]+\s*[a-z]+)\s*\/\s*\d+(?:\.\d+)?\s*(?:g|kg|ml|l)\b/, '$1');
@@ -74,17 +74,17 @@ export function parseLine(line) {
   s = s.replace(new RegExp(`^(?:plus|\\+|and) ${NUM} (?:${UNIT_WORDS})\\.? `), '').replace(/^of /, '');
   if ((m = s.match(new RegExp(`^${NUM} ?(${UNIT_WORDS})\\.? `)))) { s = s.slice(m[0].length); m = s.match(/^([a-z]+)\b/); if (m && new RegExp(`^(${CONTAINERS})$`).test(m[1])) { unit = UNITS[m[1]]; s = s.slice(m[0].length).trim(); } } // "1 20oz. can pineapple"
   s = s.replace(new RegExp(`^${NUM} `), '');
-  const canned = unit === 'can' || /\bcan(s|ned)?\b/.test(orig.toLowerCase());
+  const canned = unit === 'can' || /\bcan(s|ned)?\b/.test(orig.toLowerCase().replace(/\bcan (?:also|sub|use|be|add|swap|replace|omit|skip|leave|do|make|buy)\w*/g, ''));
   s = s.split(/;| - | such as | preferably | with juice| w\/ ?juice/)[0];
   // Keep reading past commas while there is nothing but describing words so far ("boneless, skinless chicken")
   const bits = s.split(','); s = bits[0];
   for (let i = 1; i < bits.length && !words(s).length; i++) s += ` ${bits[i]}`;
   if (/crushed red pepper|red pepper flake/.test(s)) return { qty, unit, name: 'red pepper flakes', key: 'red pepper flake', canned: false };
-  if (/^salt (and|&) /.test(s) || /^(kosher|sea) salt (and|&) /.test(s)) return { qty: null, unit: '', name: 'salt', key: 'salt', canned: false };
+  if (/^salt (and|&) /.test(s) || /^(?:(?:kosher|sea|fine|coarse|flaky|grain) ){1,3}salt (and|&) /.test(s)) return { qty: null, unit: '', name: 'salt', key: 'salt', canned: false };
   const parts = s.split(/ or |\s*\/\s*(?=[a-z])/);
   if (parts.length > 1) { const left = words(parts[0]); s = !left.length || left.every((w) => ADJ.has(w)) ? parts[parts.length - 1] : parts[0]; }
   s = s.split(/ for (?!sale)| to taste| at room| cut into| from a| plus /)[0];
-  let name = words(s).join(' ').replace('hot-sauce', 'hot sauce').replace('half-&-half', 'half & half');
+  let name = words(s).join(' ').replace(/^(?:& )+|(?: &)+$/g, '').replace('hot-sauce', 'hot sauce').replace('half-&-half', 'half & half');
   if (/\btomato(es)?$/.test(name) && !/sun-dried|cherry|grape|roma/.test(name) && (canned || (unit === 'oz' && qty >= 8) || /crushed|stewed/.test(s))) {
     if (unit === 'oz') { qty = 1; unit = 'can'; }
     const style = (s.match(/diced|crushed|whole|stewed|fire-roasted/) || [''])[0];

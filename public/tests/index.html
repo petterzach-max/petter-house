@@ -69,6 +69,8 @@ eq('juice of a lime', [nm('Juice of 1 lime'), nm('zest and juice of 1 lemon'), n
 eq('two measures', [nm('250 - 300 g / 8 - 10 oz pasta or egg noodles of choice ((Note 3))'), nm('1/2 tsp cooking salt / kosher salt ((halve for table salt, +50% for flakes))')], ['pasta', 'salt']);
 eq('odd web lines', [nm('1 cup heavy / thickened cream ((Note 5))'), nm('half of an onion, chopped'), nm('Heaping ¼ teaspoon sea salt'), nm('heaping ½ cup Vegan Mozzarella')], ['heavy cream', 'onion', 'salt', 'vegan mozzarella']);
 eq('tips are not groceries', F.combine([{ title: 'A', ingredients: ['1 onion', 'OR replace all of the above with 1 1/2 cups heavy cream'] }]).map((r) => r.name), ['Onion']);
+eq('natural recipes', [nm('1 cup frozen or fresh corn'), nm('2 ½- to 3-lb beef chuck roast'), nm('3 celery ribs'), nm('1 lb carrots, peeled (can sub baby carrots)'), nm('32 oz boneless & skinless chicken breasts'), nm('fine sea salt and freshly ground black pepper'), nm('1 (15 oz) can corn')], ['corn', 'beef chuck roast', 'celery', 'carrots', 'chicken breasts', 'salt', 'canned corn']);
+eq('what counts as pantry', ['dried lentil', 'dried guajillo chile', 'dried oregano', 'avocado oil', 'avocado oil mayonnaise'].map(F.isPantry), [false, false, true, true, false]);
 eq('one list for everything', F.HEB_LIST, 'Petter House');
 
 const R = [{ id: 'x', title: 'Hated', likes: { a: 1, b: -1 } }, { id: 'y', title: 'Recent', likes: { a: 1 } }, { id: 'z', title: 'Fresh', likes: {} }];

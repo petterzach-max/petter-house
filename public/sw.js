@@ -1,5 +1,5 @@
 // Service worker: keeps the app itself on the phone so it opens with no signal. Family data is handled in store.js.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SHELL = `shell-${VERSION}`;
 const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/food.js', 'js/film.js',
