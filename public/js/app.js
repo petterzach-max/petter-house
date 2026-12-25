@@ -69,6 +69,7 @@ function whoScreen() {
         const f = x.target.closest('[data-f]')?.dataset.f; if (!f) return;
         if (f === 'now') { shut(el); return done(true); }
         el.innerHTML = `<div class="gate"><div class="hero">${HOUSE}</div><h1>All set</h1><p class="sub">Swipe the app closed now. The film plays the next time it opens.</p></div>`; el.onclick = null;
+        for (const p of store.settings().film || []) store.photoUrl(p.path); // save the photos on this phone now, so it plays smoothly
       };
     };
   });
@@ -76,16 +77,21 @@ function whoScreen() {
 
 async function start() {
   await store.init();
+  let fresh = Promise.resolve();
   let signedIn = false; try { signedIn = await store.isSignedIn(); } catch { /* offline: use what this phone has */ signedIn = store.count() > 0; }
   if (!signedIn) await signInScreen();
   if (!store.count()) {
     const el = over(''); el.innerHTML = '<div class="gate"><p class="huge">Getting the house ready…</p><p class="sub"></p></div>';
     while (!(await store.sync()) || !store.count()) { el.querySelector('.sub').textContent = 'Waiting for signal. It keeps trying.'; await new Promise((r) => setTimeout(r, 3000)); }
     shut(el);
-  } else store.sync();
+  } else fresh = store.sync();
   const first = !['a', 'b'].includes(meId());
   let play = !localStorage.getItem(FILM_KEY);
   if (first) play = await whoScreen();
+  if (play) { // the film should have the latest photos and note, even if they were added after this phone was set up
+    const el = over('');
+    await Promise.race([fresh, new Promise((r) => setTimeout(r, 6000))]); shut(el);
+  }
   ready = true; go(location.hash.slice(1) || 'today');
   if (play) { await playFilm(); localStorage.setItem(FILM_KEY, '1'); }
 
