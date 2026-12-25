@@ -139,18 +139,18 @@ export function combine(recipes, fixes = {}) {
     .sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name));
 }
 
+/** The one My H-E-B list this app uses. It has to match the name in the H-E-B app exactly. */
+export const HEB_LIST = 'Petter House';
 /** Lines to paste into Siri. Commas and "and" separate items for Siri, so names can't contain them. */
-export function siriLines(names, list = 'Petter House', size = 12) {
+export function siriLines(names, size = 12) {
   const clean = [...new Set(names.map((n) => n.toLowerCase().replace(/ and /g, ' & ').replace(/[,.;:"“”]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
   const out = [];
   for (let i = 0; i < clean.length; i += size) {
     const g = clean.slice(i, i + size);
-    out.push({ count: g.length, text: `Add ${g.length > 1 ? `${g.slice(0, -1).join(', ')} and ${g[g.length - 1]}` : g[0]} to ${list} list in My H-E-B` });
+    out.push({ count: g.length, text: `Add ${g.length > 1 ? `${g.slice(0, -1).join(', ')} and ${g[g.length - 1]}` : g[0]} to ${HEB_LIST} list in My H-E-B` });
   }
   return out;
 }
-/** A list name Siri can hear: letters and numbers only. */
-export const listName = (title) => title.replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\brecipe\b/gi, ' ').replace(/\s+/g, ' ').trim();
 export const hebSearch = (name) => `https://www.heb.com/search?q=${encodeURIComponent(name)}`;
 
 // ---------- suggestions ----------

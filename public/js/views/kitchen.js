@@ -102,16 +102,11 @@ export function openRecipe(id) {
       ${url ? `<a class="btn soft block" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon('link')} Directions${r.site ? ` at ${esc(r.site)}` : ''}</a>` : ''}
       <h3>Ingredients</h3><ul class="ing">${(r.ingredients || []).map((i) => `<li>${esc(i.replace(/\(\s*,\s*/g, '(').replace(/\b0\.6666+\d*/, '2/3').replace(/\b0\.333+\d*/, '1/3'))}</li>`).join('')}</ul>
       ${r.steps ? `<h3>Directions</h3><p class="prose">${esc(r.steps)}</p>` : ''}${r.notes ? `<h3>Our notes</h3><p class="prose">${esc(r.notes)}</p>` : ''}
-      <h3>My H-E-B</h3><label class="fld check"><input type="checkbox" data-in="heb" ${r.heb ? 'checked' : ''}><span>This dinner has its own saved list in My H-E-B</span></label>
-      <button class="btn soft block" type="button" data-act="ownlist">${r.heb ? 'Copy its list again' : 'Make its own H-E-B list'}</button>
-      <p class="hint">Worth doing for dinners you repeat: match the products once, then move them all at once each time.</p>
       <button class="linkbtn" type="button" data-act="edit">Edit this recipe</button>`;
   }, acts: {
     like: (b) => { const r = store.get(id), v = +b.dataset.v; store.patch(id, { likes: { ...r.likes, [meId()]: r.likes?.[meId()] === v ? 0 : v } }); },
     cookit: () => { const r = store.get(id); openSheet({ title: 'Which night?', body: `<div class="card list">${Array.from({ length: 14 }, (_, i) => addDays(today(), i)).map((d) => `<button class="row" type="button" data-act="on" data-date="${d}"><span class="grow"><b>${dayName(d)}, ${fmt(d, { month: 'short', day: 'numeric' })}</b><small>${esc(dinnerOn(d)?.title || 'Nothing planned')}</small></span>${icon('plus')}</button>`).join('')}</div>`,
       acts: { on: (b) => { planRecipe(b.dataset.date, r); closeSheets(); toast(`${r.title} is on for ${dayName(b.dataset.date).toLowerCase()}`); } } }); },
-    heb: (b) => store.patch(id, { heb: b.checked }),
-    ownlist: () => { const r = store.get(id); const rows = F.combine([r], fixes()); copyFlow(rows.filter((x) => !x.pantry).map((x) => x.name), F.listName(r.title), () => store.patch(id, { heb: true })); },
     edit: () => editRecipe(store.get(id)),
   } });
 }
@@ -158,16 +153,16 @@ const nights = () => Array.from({ length: 7 }, (_, i) => addDays(today(), i)).ma
 // The recipe is part of the key, so swapping a dinner after shopping puts the new one back on the list.
 const nightKey = (n) => `night:${n.date}:${n.p.recipeId}`;
 const nightOn = (n) => mark(nightKey(n)) !== 'skip';
-/** Everything on the list right now, split into to-buy, have, pantry, and dinners with their own H-E-B list. */
+/** Everything on the list right now, split into to-buy, have, and pantry. */
 export function shopping() {
   const on = nights().filter(nightOn).map((n) => ({ ...store.get(n.p.recipeId), date: n.date }));
-  const saved = on.filter((r) => r.heb), rows = F.combine(on.filter((r) => !r.heb), fixes());
+  const rows = F.combine(on, fixes());
   const need = rows.filter((r) => (r.pantry ? mark(r.key) === 'need' : true));
   const extras = store.all('grocery').sort((a, b) => String(a.name).localeCompare(b.name));
   const onList = extras.filter((x) => !x.basic || x.on);
   const names = new Set(onList.map((x) => x.name.toLowerCase()));
   const buy = [...need.filter((r) => mark(r.key) !== 'have').map((r) => r.name).filter((n) => !names.has(n.toLowerCase())), ...onList.filter((x) => !x.done).map((x) => x.name)];
-  return { on, saved, need, pantry: rows.filter((r) => r.pantry && mark(r.key) !== 'need'), extras: onList, basics: extras.filter((x) => x.basic), buy };
+  return { on, need, pantry: rows.filter((r) => r.pantry && mark(r.key) !== 'need'), extras: onList, basics: extras.filter((x) => x.basic), buy };
 }
 function shopRow(r) {
   const have = mark(r.key) === 'have';
@@ -179,7 +174,6 @@ function shopView() {
   return `${all.length ? `<div class="chips scroll" aria-label="Nights to shop for">${all.map((n) => `<button class="chip ${nightOn(n) ? 'on' : ''}" type="button" aria-pressed="${nightOn(n)}" data-act="night" data-date="${n.date}">${fmt(n.date, { weekday: 'short' })}: ${esc(n.p.title)}</button>`).join('')}</div>` : ''}
     <form class="quick" data-form="extra"><input name="name" placeholder="Add milk, snacks, anything" aria-label="Add an item" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="round fill" type="submit" aria-label="Add">${icon('plus')}</button></form>
     ${s.buy.length || s.need.length || s.extras.length ? `<p class="sub">Tick what you already have. Amounts are estimates, so give them a quick look.</p>` : all.length ? '<p class="sub">All shopped. Tap a night above to put its groceries back on the list.</p>' : empty('No groceries yet', 'Plan a few dinners and the list builds itself.', 'toweek', 'Plan the week')}
-    ${s.saved.length ? `<div class="card"><p class="k">Already saved in My H-E-B</p>${s.saved.map((r) => `<p><b>${esc(r.title)}</b>: open its list and use Move items.</p>`).join('')}</div>` : ''}
     ${s.extras.length ? `<div class="card list"><h2>Added by us</h2>${s.extras.map((x) => `<div class="row ${x.done ? 'done' : ''}">${tick(x.done, 'gotextra', x.id, `Have ${x.name}`)}<span class="grow"><b>${esc(x.name)}</b></span><button class="mini" type="button" data-act="dropextra" data-id="${x.id}" aria-label="Take ${esc(x.name)} off the list">${icon('x')}</button></div>`).join('')}</div>` : ''}
     ${aisles.map(([a, l]) => `<div class="card list"><h2>${a}</h2>${l.map(shopRow).join('')}</div>`).join('')}
     ${s.pantry.length ? `<div class="card list"><button class="row head" type="button" data-act="pantry" aria-expanded="${showPantry}"><span class="grow"><b>Probably in your pantry (${s.pantry.length})</b><small>Not on the list. Tap to check for anything you’re out of.</small></span>${icon(showPantry ? 'x' : 'go')}</button>${showPantry ? s.pantry.map((r) => `<div class="row"><span class="grow"><b>${esc(r.name)}</b></span><span class="q">${esc(r.amount)}</span><button class="chip" type="button" data-act="need" data-key="${esc(r.key)}">We’re out</button></div>`).join('') : ''}</div>` : ''}
@@ -201,20 +195,17 @@ function openItem(key) {
   } });
 }
 /** The H-E-B steps: copy, paste into Siri, then match and move inside My H-E-B. */
-function copyFlow(names, list = 'Petter House', onDone) {
-  const parts = F.siriLines(names, list); if (!parts.length) return toast('There’s nothing on the list yet');
+function copyFlow(names) {
+  const parts = F.siriLines(names); if (!parts.length) return toast('There’s nothing on the list yet');
   const done = new Set();
   openSheet({ title: 'Send to My H-E-B', cls: 'tall', body: () => `
-    ${list === 'Petter House' ? '' : `<p>First make a list named <b>${esc(list)}</b> in My H-E-B.</p>`}
-    <ol class="steps"><li><b>Copy</b>${parts.length > 1 ? ` part 1. There are ${parts.length} parts, so do them one at a time.` : ' the line.'}</li><li>Open Siri by holding the side button, and <b>paste it</b> into the typing box.</li><li>In My H-E-B, open <b>${esc(list)}</b>. Tap <b>Find item</b> on each one to pick the product, then <b>Move items</b> to your cart.</li></ol>
+    <ol class="steps"><li><b>Copy</b>${parts.length > 1 ? ` part 1. There are ${parts.length} parts, so do them one at a time.` : ' the line.'}</li><li>Open Siri by holding the side button, and <b>paste it</b> into the typing box.</li><li>In My H-E-B, open your <b>${F.HEB_LIST}</b> list. Tap <b>Find item</b> on each one to pick the product, then <b>Move items</b> to your cart.</li><li>After you order, delete anything still on that list so it’s empty for next time. Keep the list itself.</li></ol>
     ${parts.map((p, i) => `<div class="card flat ${done.has(i) ? 'copied' : ''}"><p class="k">${parts.length > 1 ? `Part ${i + 1} of ${parts.length}: ` : ''}${p.count} item${p.count > 1 ? 's' : ''}</p><p class="siri">${esc(p.text)}</p><button class="btn block" type="button" data-act="copy" data-i="${i}">${done.has(i) ? `${icon('check')} Copied` : 'Copy'}</button></div>`).join('')}
     <button class="btn soft block" type="button" data-act="one">Or find them one at a time</button>
-    <p class="hint">If Siri says it can’t: check that Settings, Siri is set to Siri Classic, with “Use with Siri Requests” on for My H-E-B.</p>
-    ${onDone ? '<button class="btn block" type="button" data-act="fin">The list is saved in My H-E-B</button>' : ''}`,
+    <p class="hint">If Siri says it can’t: check that Settings, Siri is set to Siri Classic, with “Use with Siri Requests” on for My H-E-B.</p>`,
   acts: {
     copy: async (b, s) => { const i = +b.dataset.i; if (await copyText(parts[i].text)) { done.add(i); s.draw(); toast('Copied. Now paste it into Siri.'); } else toast('Press and hold the line to copy it'); },
     one: () => openSheet({ title: 'Find each one', body: `<p class="sub">Opens a search at H-E-B for each item.</p><div class="card list">${names.map((n) => `<a class="row" href="${esc(F.hebSearch(n))}" target="_blank" rel="noopener noreferrer"><span class="grow"><b>${esc(n)}</b></span>${icon('search')}</a>`).join('')}</div>` }),
-    fin: (b, s) => { onDone(); s.close(); toast('Saved. Next time, just open that list.'); },
   } });
 }
 function openBasics() {

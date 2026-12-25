@@ -63,7 +63,7 @@ const s = F.siriLines(['Milk', 'Half and half', 'Eggs, large', 'milk']);
 eq('siri line', s, [{ count: 3, text: 'Add milk, half & half and eggs large to Petter House list in My H-E-B' }]);
 eq('siri one item', F.siriLines(['Milk'])[0].text, 'Add milk to Petter House list in My H-E-B');
 eq('siri splits long lists', F.siriLines(Array.from({ length: 25 }, (_, i) => `item ${i}`)).map((x) => x.count), [12, 12, 1]);
-eq('siri list per dinner', F.siriLines(['Milk'], F.listName('Shepherd’s Pie!'))[0].text, 'Add milk to Shepherd s Pie list in My H-E-B');
+eq('one list for everything', F.HEB_LIST, 'Petter House');
 
 const R = [{ id: 'x', title: 'Hated', likes: { a: 1, b: -1 } }, { id: 'y', title: 'Recent', likes: { a: 1 } }, { id: 'z', title: 'Fresh', likes: {} }];
 eq('never suggests a thumbs-down', F.pick([R[0]], { date: '2027-01-04' }), null);
