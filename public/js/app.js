@@ -12,7 +12,7 @@ import * as plans from './views/plans.js';
 const VIEWS = { today: todayView, kitchen, family, us, plans };
 const NAMES = { today: 'Today', kitchen: 'Kitchen', family: 'Family', us: 'Us', plans: 'Plans' };
 const main = document.querySelector('main'), nav = document.querySelector('.nav');
-let cur = 'today', stale = false, day = today(), ready = false;
+let cur = 'today', stale = false, day = today(), ready = false, saved = false, playing = false, hiddenAt = 0, asking = false;
 const typing = () => main.contains(document.activeElement) && document.activeElement.matches('input:not([type=checkbox]):not([type=radio]), textarea');
 
 const ctx = { el: main, go, draw };
@@ -45,6 +45,13 @@ main.addEventListener('focusout', () => setTimeout(() => { if (stale && !typing(
 let queued = false;
 store.bus.addEventListener('change', () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; if (typing()) stale = true; else draw(); redrawSheets(); }); });
 store.bus.addEventListener('trouble', (e) => toast(e.detail));
+// The server ended this phone's sign-in: ask for the passcode again, and keep everything already on the phone.
+store.bus.addEventListener('signedout', async () => { if (asking) return; asking = true; await signInScreen(); asking = false; store.sync(); });
+// iPhones often keep an app open in the background, so a saved film also plays when the app is simply reopened later.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 20000 && !playing && (saved || ready) && !localStorage.getItem(FILM_KEY)) location.reload();
+});
 
 function signInScreen() {
   return new Promise((done) => {
@@ -68,8 +75,11 @@ function whoScreen() {
       el.onclick = (x) => {
         const f = x.target.closest('[data-f]')?.dataset.f; if (!f) return;
         if (f === 'now') { shut(el); return done(true); }
-        el.innerHTML = `<div class="gate"><div class="hero">${HOUSE}</div><h1>All set</h1><p class="sub">Swipe the app closed now. The film plays the next time it opens.</p></div>`; el.onclick = null;
-        for (const p of store.settings().film || []) store.photoUrl(p.path); // save the photos on this phone now, so it plays smoothly
+        const say = (h, p) => { el.innerHTML = `<div class="gate"><div class="hero">${HOUSE}</div><h1>${h}</h1><p class="sub">${p}</p></div>`; };
+        el.onclick = null; say('One moment…', 'Saving the film on this phone.');
+        // Save the photos on this phone now, so it plays smoothly
+        Promise.race([Promise.all((store.settings().film || []).map((p) => store.photoUrl(p.path))), new Promise((r) => setTimeout(r, 20000))])
+          .then(() => { saved = true; say('All set', 'Swipe the app closed now. The film plays the next time it opens.'); });
       };
     };
   });
@@ -93,7 +103,7 @@ async function start() {
     await Promise.race([fresh, new Promise((r) => setTimeout(r, 6000))]); shut(el);
   }
   ready = true; go(location.hash.slice(1) || 'today');
-  if (play) { await playFilm(); localStorage.setItem(FILM_KEY, '1'); }
+  if (play) { playing = true; await playFilm(); localStorage.setItem(FILM_KEY, '1'); playing = false; }
 
   const wake = () => { if (document.visibilityState !== 'visible') return; if (day !== today()) { day = today(); closeSheets(); draw(); } store.sync(); };
   document.addEventListener('visibilitychange', wake); addEventListener('online', wake); setInterval(wake, 45000);

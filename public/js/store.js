@@ -9,7 +9,7 @@ const devLocal = ['localhost', '127.0.0.1'].includes(location.hostname) && new U
 export const mode = () => (devLocal ? 'local' : 'supabase');
 
 export const bus = new EventTarget();
-let sb = null;
+let sb = null, leaving = false;
 let items = new Map();
 const dirty = new Set(read(LS.dirty, [])); // ids changed on this phone and not yet on the server
 const rev = new Map();                     // bumps on every local edit, so a save in flight can't hide a newer one
@@ -37,6 +37,7 @@ export async function init() {
   items = new Map(read(LS.items, []).map((r) => [r.id, r]));
   if (mode() === 'supabase') {
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'house.auth' } });
+    sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && !leaving) bus.dispatchEvent(new Event('signedout')); });
   } else if (!items.size) {
     try {
       const seed = await (await fetch('../private/seed.json', { cache: 'no-store' })).json();
@@ -48,6 +49,8 @@ export async function init() {
 
 export async function isSignedIn() {
   if (mode() === 'local') return true;
+  // Don't ask the server here: with no signal that takes 25 seconds and then looks like being signed out.
+  if (read('house.auth', null)?.refresh_token) return true;
   const { data } = await sb.auth.getSession();
   return !!data.session;
 }
@@ -56,6 +59,7 @@ export async function signIn(passcode) {
   if (error) throw new Error(/invalid login/i.test(error.message) ? 'That passcode didn’t work. Check it and try again.' : 'Couldn’t sign in. Check your signal and try again.');
 }
 export async function signOut() {
+  leaving = true;
   if (sb) await sb.auth.signOut({ scope: 'local' });
   clearTimeout(saveTimer); clearTimeout(pushTimer);
   items.clear(); dirty.clear();
@@ -157,6 +161,7 @@ const same = (a, b) => !!a && a.kind === b.kind && !!a.deleted === !!b.deleted &
 /** Send this phone's changes, then fetch the other phone's. Resolves false when that didn't work. */
 export function sync() {
   if (mode() !== 'supabase') return Promise.resolve(true);
+  if (navigator.onLine === false) return Promise.resolve(false);
   busy ??= (async () => {
     let ok = true;
     try { await push(); await pull(); }

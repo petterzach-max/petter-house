@@ -1,5 +1,5 @@
 // Service worker: keeps the app itself on the phone so it opens with no signal. Family data is handled in store.js.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = `shell-${VERSION}`;
 const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/food.js', 'js/film.js',
@@ -12,6 +12,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('shell-') && k !== SHELL) await caches.delete(k);
   await self.clients.claim();
 })()));
+let slowAt = 0; // after one slow file, use the saved copies for a while instead of waiting on each one
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
@@ -19,7 +20,10 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const saved = async () => (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined);
     const net = fetch(e.request, { cache: 'no-cache' }).then(async (res) => { if (res.ok) await (await caches.open(SHELL)).put(e.request, res.clone()); return res; });
-    try { return await Promise.race([net, new Promise((r, x) => setTimeout(() => x(new Error('slow')), 4000))]); }
+    if (Date.now() - slowAt < 20000) { const hit = await saved(); if (hit) { net.catch(() => {}); return hit; } }
+    let timer; const slow = new Promise((r, x) => { timer = setTimeout(() => { slowAt = Date.now(); x(new Error('slow')); }, 4000); });
+    try { return await Promise.race([net, slow]); }
     catch { return (await saved()) || net.catch(() => Response.error()); }
+    finally { clearTimeout(timer); }
   })());
 });

@@ -12,23 +12,24 @@ export function onThisDay(on = today()) {
   const hit = (x) => x.date && x.date.slice(5) === on.slice(5) && x.date < on;
   return [...photos().filter(hit), ...store.all('quote').filter(hit).map((q) => ({ ...q, q: true })), ...store.all('milestone').filter(hit)].sort(byDate('date'));
 }
-const whoField = () => ({ k: 'who', label: 'Who?', max: 40, ...(kids().length ? { type: 'choice', options: [...kids().map((k) => [k.name, k.name]), ['Everyone', 'Everyone']], def: kids()[0].name } : { required: true, need: 'a name', ph: 'Name' }) });
+/** cur: who it's already for, so editing an older one never drops a name that isn't in the kids list. */
+const whoField = (cur) => ({ k: 'who', label: 'Who?', max: 40, ...(kids().length ? { type: 'choice', options: [...new Set([...kids().map((k) => k.name), 'Everyone', ...(cur ? [cur] : [])])].map((n) => [n, n]), def: kids()[0].name } : { required: true, need: 'a name', ph: 'Name' }) });
 const whoAge = (x) => { const a = age(kids().find((k) => k.name === x.who)?.birthday, x.date); return `${x.who || ''}${a ? `, age ${a}` : ''}`; };
 
 export function quoteForm(q) {
-  form({ title: q ? 'Edit quote' : 'They said it', value: q || {}, fields: [{ k: 'text', label: 'What did they say?', type: 'area', required: true, need: 'the quote', max: 600 }, whoField(), { k: 'date', label: 'When?', type: 'date', def: today() }],
+  form({ title: q ? 'Edit quote' : 'They said it', value: q || {}, fields: [{ k: 'text', label: 'What did they say?', type: 'area', required: true, need: 'the quote', max: 600 }, whoField(q?.who), { k: 'date', label: 'When?', type: 'date', def: today() }],
     save: (v) => { if (q) store.patch(q.id, v); else store.put('quote', { ...v, by: meId() }); toast('Saved. That one’s a keeper.'); }, remove: q && (() => { closeSheets(); removeItem(q.id, 'Quote removed'); }) });
 }
 export function openQuote(id) {
   openSheet({ title: 'They said it', body: () => { const q = store.get(id); return q ? `<p class="quote">“${esc(q.text)}”</p><p class="sub">${esc(whoAge(q))} · ${fmt(q.date)}</p><button class="linkbtn" type="button" data-act="edit">Edit</button>` : '<p class="sub">Removed.</p>'; }, acts: { edit: () => quoteForm(store.get(id)) } });
 }
 function milestoneForm(m) {
-  form({ title: m ? 'Edit milestone' : 'Add a milestone', value: m || {}, fields: [{ k: 'text', label: 'What happened?', required: true, need: 'the milestone', ph: 'Lost a first tooth', max: 200 }, whoField(), { k: 'date', label: 'When?', type: 'date', def: today() }],
+  form({ title: m ? 'Edit milestone' : 'Add a milestone', value: m || {}, fields: [{ k: 'text', label: 'What happened?', required: true, need: 'the milestone', ph: 'Lost a first tooth', max: 200 }, whoField(m?.who), { k: 'date', label: 'When?', type: 'date', def: today() }],
     save: (v) => { if (m) store.patch(m.id, v); else store.put('milestone', { ...v, by: meId() }); }, remove: m && (() => removeItem(m.id, 'Milestone removed')) });
 }
 export function openPhoto(id) {
   openSheet({ title: isArt(store.get(id) || {}) ? 'Kid art' : 'Photo', cls: 'tall', body: () => { const p = store.get(id); return p ? `${photo(p.path, p.caption || 'Photo', 'full')}<p class="big">${esc(p.caption || '')}</p><p class="sub">${[isArt(p) && whoAge(p), fmt(p.date)].filter(Boolean).map(esc).join(' · ')}</p><button class="linkbtn" type="button" data-act="edit">Edit</button>` : '<p class="sub">Removed.</p>'; },
-    acts: { edit: () => { const p = store.get(id); form({ title: 'Edit', value: p, fields: [{ k: 'caption', label: isArt(p) ? 'Title' : 'Caption', max: 160 }, ...(isArt(p) ? [whoField()] : []), { k: 'date', label: 'Date', type: 'date' }], save: (v) => { store.patch(id, v); }, remove: () => { closeSheets(); removeItem(id, 'Photo removed'); } }); } } });
+    acts: { edit: () => { const p = store.get(id); form({ title: 'Edit', value: p, fields: [{ k: 'caption', label: isArt(p) ? 'Title' : 'Caption', max: 160 }, ...(isArt(p) ? [whoField(p.who)] : []), { k: 'date', label: 'Date', type: 'date' }], save: (v) => { store.patch(id, v); }, remove: () => { closeSheets(); removeItem(id, 'Photo removed'); } }); } } });
 }
 async function add(kind) {
   const files = await choosePhotos(kind !== 'art'); if (!files.length) return;

@@ -22,12 +22,12 @@ function infoForm(i) {
   form({ title: i ? 'Edit' : 'Add school info', value: i || {}, fields: [{ k: 'title', label: 'Title', required: true, need: 'a title', ph: 'Library day', max: 80 }, { k: 'text', label: 'Details', type: 'area', ph: 'Bring books back on Tuesdays' }], intro: '<p class="hint" style="margin-bottom:14px">Good for schedules, teachers and spirit days. Please don’t keep passwords here.</p>',
     save: (v) => { if (i) store.patch(i.id, v); else store.put('info', { ...v, by: meId() }); }, remove: i && (() => removeItem(i.id, 'Removed')) });
 }
-const others = () => [...people().filter((p) => p.id !== meId()).map((p) => [p.id, p.name]), ...kids().map((k) => [k.name, k.name]), ['Someone else', 'Someone else']];
+const others = (cur) => { const l = [...people().filter((p) => p.id !== meId()).map((p) => [p.id, p.name]), ...kids().map((k) => [k.name, k.name]), ['Someone else', 'Someone else']]; if (cur && !l.some(([v]) => v === cur)) l.push([cur, nameOf(cur) || cur]); return l; };
 const giftFor = (g) => (people().some((p) => p.id === g.for) ? nameOf(g.for) : g.for === 'Someone else' && g.name ? g.name : g.for);
 /** Ideas for the person holding this phone never show here. They're hidden, not locked: it's one shared login. */
 const gifts = () => store.all('gift').filter((g) => g.for !== meId());
 function giftForm(g) {
-  form({ title: g ? 'Edit gift idea' : 'Add a gift idea', value: g || {}, fields: [{ k: 'text', label: 'The idea', required: true, need: 'an idea', max: 200 }, { k: 'for', label: 'Who’s it for?', type: 'choice', options: others(), def: others()[0][0] }, { k: 'name', label: 'If someone else, who?', max: 40 }, { k: 'url', label: 'Link', type: 'url', max: 1000 }, { k: 'price', label: 'About how much?', max: 20, ph: '$40' }],
+  form({ title: g ? 'Edit gift idea' : 'Add a gift idea', value: g || {}, fields: [{ k: 'text', label: 'The idea', required: true, need: 'an idea', max: 200 }, { k: 'for', label: 'Who’s it for?', type: 'choice', options: others(g?.for), def: others()[0][0] }, { k: 'name', label: 'If someone else, who?', max: 40 }, { k: 'url', label: 'Link', type: 'url', max: 1000 }, { k: 'price', label: 'About how much?', max: 20, ph: '$40' }],
     save: (v) => { if (v.url && !safeUrl(v.url)) throw new Error('That link should start with https://'); if (g) store.patch(g.id, v); else store.put('gift', { ...v, by: meId() }); }, remove: g && (() => removeItem(g.id, 'Gift idea removed')) });
 }
 const todoRow = (t) => `<div class="row ${t.done ? 'done' : ''}">${tick(t.done, 'did', t.id, `Done: ${t.text}`)}<button class="grow plain" type="button" data-act="todo" data-id="${t.id}"><b>${esc(t.text)}</b>${t.who || t.due ? `<small>${[t.who && esc(nameOf(t.who)), t.due && (t.due < today() && !t.done ? `was due ${fmt(t.due, { month: 'short', day: 'numeric' })}` : `due ${fmt(t.due, { month: 'short', day: 'numeric' })}`)].filter(Boolean).join(' · ')}</small>` : ''}</button></div>`;

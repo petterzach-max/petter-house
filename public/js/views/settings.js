@@ -5,10 +5,15 @@ import { playFilm } from '../film.js';
 
 export const FILM_KEY = 'house.film.v1'; // on this phone only: has the opening film played yet?
 const saveKids = (l) => store.saveSettings({ kids: l });
+/** Fixing a spelling should carry over to everything already saved under the old name. */
+function renameKid(from, to) {
+  for (const kind of ['quote', 'photo', 'milestone']) for (const x of store.all(kind)) if (x.who === from) store.patch(x.id, { who: to });
+  for (const g of store.all('gift')) if (g.for === from) store.patch(g.id, { for: to });
+}
 function kidForm(i) {
   const k = kids()[i];
   form({ title: k ? 'Edit' : 'Add a child', value: k || {}, fields: [{ k: 'name', label: 'Name', required: true, need: 'a name', max: 30 }, { k: 'birthday', label: 'Birthday', type: 'date' }],
-    save: (v) => saveKids(k ? kids().map((x, n) => (n === i ? v : x)) : [...kids(), v]), remove: k && (() => { const old = kids(); saveKids(old.filter((x, n) => n !== i)); toast(`${k.name} removed`, () => saveKids(old)); }) });
+    save: (v) => { saveKids(k ? kids().map((x, n) => (n === i ? v : x)) : [...kids(), v]); if (k && k.name !== v.name) renameKid(k.name, v.name); }, remove: k && (() => { const old = kids(); saveKids(old.filter((x, n) => n !== i)); toast(`${k.name} removed`, () => saveKids(old)); }) });
 }
 function filmSheet() {
   const film = () => store.settings().film || [];

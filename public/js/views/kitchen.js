@@ -151,8 +151,9 @@ function addFromLink() {
 // ---------- groceries ----------
 const fixes = () => Object.fromEntries(store.all('fix').map((f) => [f.key, f]));
 const markId = (key) => store.fixedId(`mark:${key}`);
-const mark = (key) => store.get(markId(key))?.state || '';
-const setMark = (key, state) => store.upsert('mark', markId(key), { key, state });
+/** Ticks last a week, so last week's "have it" can't hide something you need this week. */
+const mark = (key) => { const m = store.get(markId(key)); return !m || (m.on && !key.startsWith('night:') && daysTo(m.on) < -6) ? '' : m.state || ''; };
+const setMark = (key, state) => store.upsert('mark', markId(key), { key, state, on: today() });
 const nights = () => Array.from({ length: 7 }, (_, i) => addDays(today(), i)).map((d) => ({ date: d, p: dinnerOn(d) })).filter((x) => x.p?.recipeId && store.get(x.p.recipeId));
 // The recipe is part of the key, so swapping a dinner after shopping puts the new one back on the list.
 const nightKey = (n) => `night:${n.date}:${n.p.recipeId}`;
@@ -226,7 +227,7 @@ function addItems(text, more = {}) {
   const have = store.all('grocery');
   for (const name of text.split(/[,\n]+/).map((x) => F.cap(x.trim())).filter(Boolean)) {
     const old = have.find((x) => x.name.toLowerCase() === name.toLowerCase());
-    if (old) store.patch(old.id, old.basic || more.basic ? { basic: true, on: true, done: false } : { done: false }); else store.put('grocery', { name, by: meId(), done: false, ...more });
+    if (old) store.patch(old.id, old.basic || more.basic ? { basic: true, on: true, done: false } : { done: false }); else have.push(store.put('grocery', { name, by: meId(), done: false, ...more }));
   }
 }
 function resetList() {

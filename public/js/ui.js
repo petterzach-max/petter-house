@@ -76,7 +76,9 @@ export function openSheet({ title = '', body, acts = {}, cls = '', onClose }) {
     draw() { if (typeof body === 'function') { repaint(s.body, body(s)); } },
     close() { const i = stack.indexOf(s); if (i < 0) return; stack.splice(i, 1); el.remove(); document.body.classList.toggle('locked', !!stack.length); onClose?.(); s.from?.isConnected && s.from.focus?.({ preventScroll: true }); } };
   if (typeof body === 'function') s.draw(); else { s.body.innerHTML = body; hydrate(s.body); }
+  let typed = false; el.addEventListener('input', (e) => { if (e.target.closest('form:not(.quick)')) typed = true; });
   el.addEventListener('click', (e) => {
+    if (e.target === el && typed) return; // a stray tap outside shouldn't throw away a half-written note
     if (e.target === el || e.target.closest('[data-x]')) return s.close();
     const b = e.target.closest('[data-act]'); if (b && acts[b.dataset.act]) { leaveBox(b); acts[b.dataset.act](b, s, e); }
   });
@@ -87,13 +89,13 @@ export function openSheet({ title = '', body, acts = {}, cls = '', onClose }) {
 }
 /** Redraw without losing half-typed text in a quick-add box. */
 export function repaint(el, html) {
-  const typed = [...el.querySelectorAll('.quick input')].map((i) => i.value);
+  const typed = {}; el.querySelectorAll('.quick input').forEach((i) => { typed[i.getAttribute('aria-label')] = i.value; });
   el.innerHTML = html;
-  el.querySelectorAll('.quick input').forEach((i, n) => { i.value = typed[n] || ''; });
+  el.querySelectorAll('.quick input').forEach((i) => { i.value = typed[i.getAttribute('aria-label')] || ''; }); // same box only, never another tab's
   hydrate(el);
 }
 /** iPhones leave the cursor in the text box when you tap a button, which would hold back the redraw. */
-export const leaveBox = (b) => { const a = document.activeElement; if (b.tagName === 'BUTTON' && b.type !== 'submit' && a?.matches('.quick input')) a.blur(); };
+export const leaveBox = (b) => { const a = document.activeElement; if (b.tagName === 'BUTTON' && b.type !== 'submit' && a?.matches('.quick input, .search')) a.blur(); };
 export const redrawSheets = () => stack.forEach((s) => { if (!s.body.contains(document.activeElement) || !document.activeElement.matches('input:not([type=checkbox]):not([type=radio]), textarea')) s.draw(); });
 export const closeSheets = () => [...stack].reverse().forEach((s) => s.close());
 addEventListener('keydown', (e) => { if (e.key === 'Escape') stack.at(-1)?.close(); });
