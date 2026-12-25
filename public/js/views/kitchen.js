@@ -99,6 +99,7 @@ export function openRecipe(id) {
       <div class="chips spaced"><button class="chip ${mine > 0 ? 'on' : ''}" type="button" aria-pressed="${mine > 0}" data-act="like" data-v="1">${icon('us', mine > 0)} Love it</button><button class="chip ${mine < 0 ? 'on' : ''}" type="button" aria-pressed="${mine < 0}" data-act="like" data-v="-1">${icon('no')} Don’t suggest it</button></div>
       ${people().filter((p) => p.id !== meId() && r.likes?.[p.id] > 0).map((p) => `<p class="sub">${esc(p.name)} loves this one.</p>`).join('')}
       <button class="btn block" type="button" data-act="cookit">Put it on the week</button>
+      <button class="btn soft block" type="button" data-act="copyheb">Copy ingredients for H-E-B</button>
       ${url ? `<a class="btn soft block" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon('link')} Directions${r.site ? ` at ${esc(r.site)}` : ''}</a>` : ''}
       <h3>Ingredients</h3><ul class="ing">${(r.ingredients || []).map((i) => `<li>${esc(i.replace(/\(\s*,\s*/g, '(').replace(/\b0\.6666+\d*/, '2/3').replace(/\b0\.333+\d*/, '1/3'))}</li>`).join('')}</ul>
       ${r.steps ? `<h3>Directions</h3><p class="prose">${esc(r.steps)}</p>` : ''}${r.notes ? `<h3>Our notes</h3><p class="prose">${esc(r.notes)}</p>` : ''}
@@ -107,6 +108,10 @@ export function openRecipe(id) {
     like: (b) => { const r = store.get(id), v = +b.dataset.v; store.patch(id, { likes: { ...r.likes, [meId()]: r.likes?.[meId()] === v ? 0 : v } }); },
     cookit: () => { const r = store.get(id); openSheet({ title: 'Which night?', body: `<div class="card list">${Array.from({ length: 14 }, (_, i) => addDays(today(), i)).map((d) => `<button class="row" type="button" data-act="on" data-date="${d}"><span class="grow"><b>${dayName(d)}, ${fmt(d, { month: 'short', day: 'numeric' })}</b><small>${esc(dinnerOn(d)?.title || 'Nothing planned')}</small></span>${icon('plus')}</button>`).join('')}</div>`,
       acts: { on: (b) => { planRecipe(b.dataset.date, r); closeSheets(); toast(`${r.title} is on for ${dayName(b.dataset.date).toLowerCase()}`); } } }); },
+    copyheb: () => {
+      const rows = F.combine([store.get(id)], fixes()), names = (p) => rows.filter((x) => x.pantry === p).map((x) => x.name), n = nights().find((x) => x.p.recipeId === id && nightOn(x));
+      copyFlow(names(false), names(true), n ? `This dinner is on the week for ${dayName(n.date).toLowerCase()}, so Groceries already has these too. Copy from one place or the other, not both.` : '');
+    },
     edit: () => editRecipe(store.get(id)),
   } });
 }
@@ -121,7 +126,7 @@ function editRecipe(r = {}, title = r.id ? 'Edit recipe' : 'Add a recipe', why =
   ], save: (v) => {
     if (v.url && !safeUrl(v.url)) throw new Error('That link should start with https://');
     const data = { ...r, ...v, ingredients: lines(v.ingredients), mins: +v.mins || 0, serves: +v.serves || null };
-    if (r.id) store.put('recipe', data, r.id); else store.put('recipe', { likes: {}, ...data });
+    if (r.id) store.put('recipe', data, r.id); else { const made = store.put('recipe', { likes: {}, ...data }); setTimeout(() => openRecipe(made.id), 0); }
     toast(r.id ? 'Recipe saved' : `${v.title} is in your recipes`);
   }, remove: r.id ? () => { closeSheets(); removeItem(r.id, 'Recipe removed'); } : null });
 }
@@ -195,16 +200,19 @@ function openItem(key) {
   } });
 }
 /** The H-E-B steps: copy, paste into Siri, then match and move inside My H-E-B. */
-function copyFlow(names) {
-  const parts = F.siriLines(names); if (!parts.length) return toast('There’s nothing on the list yet');
+function copyFlow(names, pantry = [], note = '') {
+  if (!names.length) { names = pantry; pantry = []; }
+  let parts = F.siriLines(names); if (!parts.length) return toast('There’s nothing on the list yet');
   const done = new Set();
-  openSheet({ title: 'Send to My H-E-B', cls: 'tall', body: () => `
+  openSheet({ title: 'Send to My H-E-B', cls: 'tall', body: () => `${note ? `<div class="card flat"><p>${esc(note)}</p></div>` : ''}
     <ol class="steps"><li><b>Copy</b>${parts.length > 1 ? ` part 1. There are ${parts.length} parts, so do them one at a time.` : ' the line.'}</li><li>Open Siri by holding the side button, and <b>paste it</b> into the typing box.</li><li>In My H-E-B, open your <b>${F.HEB_LIST}</b> list. Tap <b>Find item</b> on each one to pick the product, then <b>Move items</b> to your cart.</li><li>After you order, delete anything still on that list so it’s empty for next time. Keep the list itself.</li></ol>
     ${parts.map((p, i) => `<div class="card flat ${done.has(i) ? 'copied' : ''}"><p class="k">${parts.length > 1 ? `Part ${i + 1} of ${parts.length}: ` : ''}${p.count} item${p.count > 1 ? 's' : ''}</p><p class="siri">${esc(p.text)}</p><button class="btn block" type="button" data-act="copy" data-i="${i}">${done.has(i) ? `${icon('check')} Copied` : 'Copy'}</button></div>`).join('')}
+    ${pantry.length ? `<div class="card flat"><p class="k">Left out: probably in your pantry</p><p>${esc(pantry.join(', '))}</p><button class="linkbtn" type="button" data-act="addpantry">Add these too</button></div>` : ''}
     <button class="btn soft block" type="button" data-act="one">Or find them one at a time</button>
     <p class="hint">If Siri says it can’t: check that Settings, Siri is set to Siri Classic, with “Use with Siri Requests” on for My H-E-B.</p>`,
   acts: {
     copy: async (b, s) => { const i = +b.dataset.i; if (await copyText(parts[i].text)) { done.add(i); s.draw(); toast('Copied. Now paste it into Siri.'); } else toast('Press and hold the line to copy it'); },
+    addpantry: (b, s) => { names = [...names, ...pantry]; pantry = []; parts = F.siriLines(names); done.clear(); s.draw(); },
     one: () => openSheet({ title: 'Find each one', body: `<p class="sub">Opens a search at H-E-B for each item.</p><div class="card list">${names.map((n) => `<a class="row" href="${esc(F.hebSearch(n))}" target="_blank" rel="noopener noreferrer"><span class="grow"><b>${esc(n)}</b></span>${icon('search')}</a>`).join('')}</div>` }),
   } });
 }
