@@ -17,9 +17,15 @@ class Problem(Exception):
         self.code = code
 
 
+PUBLIC = {
+    'SUPABASE_URL': 'https://zdanmtjgfzhetgcgzkzb.supabase.co',
+    'SUPABASE_PUBLISHABLE_KEY': 'sb_publishable_8gemHYBktQtA33URSYsR_Q_hzOwNAdb',  # public by design
+    'HOUSE_EMAIL': 'petterhouse@example.com',
+}
+
 def config():
-    """The public Supabase URL, key and account, from environment variables."""
-    return tuple(os.environ.get(k, '') for k in ('SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'HOUSE_EMAIL'))
+    """The public Supabase URL, key and account (the same values as public/config.js)."""
+    return tuple(os.environ.get(k) or v for k, v in PUBLIC.items())
 
 
 def check_signed_in(header):
